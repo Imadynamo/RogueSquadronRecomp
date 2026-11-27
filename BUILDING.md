@@ -13,7 +13,7 @@ microcode) is generated locally and is never committed.
 ## Steps
 1. Clone this repository with its submodules:
    ```
-   git clone --recurse-submodules https://github.com/AndrewDiess/RogueSquadronRecomp.git
+   git clone --recurse-submodules https://github.com/Imadynamo/RogueSquadronRecomp.git
    ```
    `lib/rt64` and `lib/N64ModernRuntime` come from forks with this port's branches (`swrs-mit` and `swrs`).
 2. Save your ROM as `baserom.z64` in the repository root.

@@ -19,7 +19,7 @@ Rogue Squadron are trademarks of their respective owners.
 - Rumble works on controllers that support it.
 
 ## Download
-Windows builds are on the [Releases](https://github.com/AndrewDiess/RogueSquadronRecomp/releases) page. Extract the
+Windows builds are on the [Releases](https://github.com/Imadynamo/RogueSquadronRecomp/releases) page. Extract the
 zip, run `RogueSquadronRecompiled.exe` and select your ROM.
 
 ## Required game version

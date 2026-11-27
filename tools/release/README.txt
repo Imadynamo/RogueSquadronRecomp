@@ -27,6 +27,6 @@ trademarks of their respective owners.
 
 Source code and licenses
 ------------------------
-Source: https://github.com/AndrewDiess/RogueSquadronRecomp (with its submodules).
+Source: https://github.com/Imadynamo/RogueSquadronRecomp (with its submodules).
 This program is licensed under the GNU General Public License version 3 (LICENSE.txt). It includes third-party
 components under their own licenses; see the licenses folder.

@@ -3,7 +3,7 @@
 	url = https://github.com/mikke89/RmlUi/
 [submodule "lib/rt64"]
 	path = lib/rt64
-	url = https://github.com/AndrewDiess/rt64
+	url = https://github.com/Imadynamo/rt64
 	branch = swrs-mit
 [submodule "lib/freetype-windows-binaries"]
 	path = lib/freetype-windows-binaries
@@ -13,5 +13,5 @@
 	url = https://github.com/sammycage/lunasvg
 [submodule "lib/N64ModernRuntime"]
 	path = lib/N64ModernRuntime
-	url = https://github.com/AndrewDiess/N64ModernRuntime.git
+	url = https://github.com/Imadynamo/N64ModernRuntime.git
 	branch = swrs
