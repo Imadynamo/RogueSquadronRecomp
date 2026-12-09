@@ -84,6 +84,22 @@ namespace zelda64 {
     AutosaveMode get_autosave_mode();
     void set_autosave_mode(AutosaveMode mode);
 
+    // On makes every mission, including the three bonus missions, selectable in the game's level select
+    // regardless of the pilot's progress. Off keeps the game's own unlocks.
+    enum class AllLevelsMode {
+        On,
+        Off,
+        OptionCount
+    };
+
+    NLOHMANN_JSON_SERIALIZE_ENUM(zelda64::AllLevelsMode, {
+        {zelda64::AllLevelsMode::On, "On"},
+        {zelda64::AllLevelsMode::Off, "Off"}
+    });
+
+    AllLevelsMode get_all_levels_mode();
+    void set_all_levels_mode(AllLevelsMode mode);
+
     AnalogCamMode get_analog_cam_mode();
     void set_analog_cam_mode(AnalogCamMode mode);
 

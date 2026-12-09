@@ -142,3 +142,8 @@ ignored = [
     "func_80091994",  # branches into non-code at 80091A48 (No function found for jal target: 0x8334B334)
     "func_80091C14",  # branches into non-code at 80091E0C (Unhandled branch in static_0_80091E0C at 0x80091E1C to 0x80091E4C)
 ]
+
+[[patches.hook]]
+func = "ovl1_func_800BCB20"  # level select setup: "Unlock All Levels" option makes every mission selectable (swrs_level_unlock.cpp)
+before_vram = 0x800BCBF8
+text = "swrs_level_select_range(rdram, ctx);"
