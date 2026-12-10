@@ -188,6 +188,8 @@ static void swrs_print_frame(const char* tag, DWORD64 pc) {
     }
 }
 
+static void swrs_crash_dump();
+
 static LONG CALLBACK swrs_crash_handler(EXCEPTION_POINTERS* info) {
     if (info->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -214,6 +216,7 @@ static LONG CALLBACK swrs_crash_handler(EXCEPTION_POINTERS* info) {
         DWORD64 establisher = 0;
         RtlVirtualUnwind(UNW_FLAG_NHANDLER, imageBase, ctx.Rip, fn, &ctx, &handlerData, &establisher, nullptr);
     }
+    swrs_crash_dump();
     fflush(stderr);
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -396,6 +399,24 @@ static void swrs_dump_ring() {
         fclose(f);
     }
 }
+
+#ifdef _WIN32
+// Crash evidence (bring-up aid, called from the access-violation handler): the call ring (with SWRS_TRACE_RING)
+// to data\swrs-ring.txt and all of RDRAM (8 MB, as the runtime stores it: word-swapped) to data\swrs-crash-ram.bin.
+static void swrs_crash_dump() {
+    if (swrs_trace_on == 2) {
+        swrs_dump_ring();
+        fprintf(stderr, "[crash] call ring written to swrs-ring.txt\n");
+    }
+    if (uint8_t* rdram = swrs_rdram_seen.load()) {
+        if (FILE* f = fopen("C:/projects/rogue-squadron/data/swrs-crash-ram.bin", "wb")) {
+            fwrite(rdram, 1, 0x800000, f);
+            fclose(f);
+            fprintf(stderr, "[crash] RDRAM written to swrs-crash-ram.bin\n");
+        }
+    }
+}
+#endif
 
 // Write watch (bring-up aid): when the 16 bytes at `addr` (given big-endian, as in the ROM)
 // appear in RDRAM, dump the call ring to C:\projects\swrs-ring.txt.
