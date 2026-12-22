@@ -745,6 +745,23 @@ extern "C" void swrs_cull_widen(uint8_t* rdram, recomp_context* ctx) {
     }
 }
 
+// In-mission cutscenes with Expand in a wide window: no letterbox. The cutscene start (ovl0 func_800ECEB8) makes the 3D
+// view 170/224 of the screen high (view block +0x14, viewport, scissor and projection aspect follow it) and
+// func_800093A8 paints black bars over the rest. The field of view is vertical, so with the full height kept the same
+// shot is simply enlarged, and Expand fills the sides. The cutscene end sets the full height again itself.
+// Hooked before 0x800ECF9C, where $v0 is the reduced height about to be stored; 0x8002E4E4 is the screen height.
+extern "C" void swrs_letterbox_view_height(uint8_t* rdram, recomp_context* ctx) {
+    if (swrs_cull_aspect_scale.load() > 1.0f) {
+        ctx->r2 = MEM_HU(0, (gpr)(int32_t)0x8002E4E4);
+    }
+}
+
+// Hooked at the start of func_800093A8, whose only job is to paint those bars.
+extern "C" int swrs_skip_letterbox_bars(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram; (void)ctx;
+    return swrs_cull_aspect_scale.load() > 1.0f;
+}
+
 // Input recording and replay (bring-up aid for repeatable in-mission tests).
 // Each load_overlay(0) (a mission or the attract demo starting) begins a new segment. Positions in a segment are
 // keyed on the game clock at 0x8010C48C (about 120 ticks a second in flight), relative to its value at the segment's

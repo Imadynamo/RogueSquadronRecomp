@@ -351,8 +351,9 @@ void swrs_check_ram_dump(uint8_t* rdram); // swrs_game.cpp
 // screen. The only caller of the setter (FUN_800129F4) is the in-mission cutscene start FUN_800ECEB8; it stores left,
 // top, right, bottom halfwords at 0x8010C478..0x8010C47E and sets the enable byte 0x8010C484 (cleared again by
 // FUN_80012A40 and the 3D setup FUN_80011DB8). FUN_800093A8 fills the area outside the rectangle with black bars.
-// Screen width and height are the words at 0x8010C430 / 0x8010C434. True while that letterbox is on, so those shots
-// stay 4:3 like the other cutscenes.
+// Screen width and height are the words at 0x8010C430 / 0x8010C434. True while that letterbox is on. With Expand
+// in a wide window the shot gets the full height and no bars (swrs_letterbox_view_height in swrs_game.cpp) and is
+// widened like gameplay; otherwise it stays 4:3.
 static bool swrs_view_letterboxed(const uint8_t* rdram) {
     const uint8_t enabled = rdram[(0x8010C484U - 0x80000000U) ^ 3U];
     if (enabled == 0) {
@@ -433,7 +434,10 @@ static void swrs_check_gfx_snapshot(const OSTask* task, const uint8_t* rdram, ui
 }
 
 void zelda64::renderer::RT64Context::send_dl(const OSTask* task) {
-    const bool forceOriginal = swrs_force_original_aspect.load() || swrs_view_letterboxed(app->core.RDRAM);
+    const bool expandWide = (app->userConfig.aspectRatio == RT64::UserConfiguration::AspectRatio::Expand) &&
+        (app->sharedQueueResources->swapChainWidth * 3 > app->sharedQueueResources->swapChainHeight * 4);
+    const bool letterboxed = swrs_view_letterboxed(app->core.RDRAM);
+    const bool forceOriginal = swrs_force_original_aspect.load() || (letterboxed && !expandWide);
     app->sharedQueueResources->forceOriginalAspectRatio = forceOriginal;
     {
         float scale = 1.0f;

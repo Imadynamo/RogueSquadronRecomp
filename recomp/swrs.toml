@@ -108,6 +108,17 @@ func = "load_overlay"
 before_vram = 0x800012D0
 text = "swrs_register_overlay(rdram, ctx);"
 
+# In-mission cutscenes: full-height view and no black letterbox bars when Expand widens the picture (swrs_game.cpp).
+[[patches.hook]]
+func = "ovl0_func_800ECEB8"
+before_vram = 0x800ECF9C
+text = "swrs_letterbox_view_height(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_800093A8"
+before_vram = 0x800093A8
+text = "if (swrs_skip_letterbox_bars(rdram, ctx)) { return; }"
+
 # Bring-up logging (swrs_game.cpp): job polling and DMA job requests.
 [[patches.hook]]
 func = "func_800075F4"
