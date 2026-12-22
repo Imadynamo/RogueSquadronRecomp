@@ -13,8 +13,11 @@ Rogue Squadron are trademarks of their respective owners.
 
 ## Status
 - The game boots and plays through the intro, menus, cutscenes and missions.
-- Widescreen: the "Expand" aspect ratio widens in-flight gameplay with the HUD anchored to the screen edges; the
-  intro, cutscenes and menus stay 4:3.
+- Widescreen: the "Expand" aspect ratio widens in-flight gameplay with the HUD anchored to the screen edges, and
+  the level and craft select, hangar, crawl and mission cutscenes fill the screen without black bars. The opening
+  intro, title, Select Game and results screens stay 4:3.
+- Extra options under Settings > General: "Unlock All Levels" (pick any of the 19 levels from the level select) and
+  "View Distance" (moves the fog and draw distance out). Both are off by default.
 - Audio runs the game's own audio microcode, translated with RSPRecomp, including its GSM speech decoding.
 - Rumble works on controllers that support it.
 
