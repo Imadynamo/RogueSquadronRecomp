@@ -100,6 +100,7 @@ func = "func_8008FC94"  # stops sound channel 0, then waits for its busy byte at
 before_vram = 0x8008FCC0  # to clear (reached when picking a craft, before the mission loads)
 text = "swrs_spin_wait_yield(rdram, ctx);"
 
+
 # The overlays share vram 0x800960E0. Tell the runtime which one is loaded so function
 # pointers into it (thread entries, callbacks) resolve (swrs_register_overlay).
 [[patches.hook]]
@@ -147,3 +148,723 @@ ignored = [
 func = "ovl1_func_800BCB20"  # level select setup: "Unlock All Levels" option makes every mission selectable (swrs_level_unlock.cpp)
 before_vram = 0x800BCBF8
 text = "swrs_level_select_range(rdram, ctx);"
+
+# "View Distance" option (swrs_view_distance.cpp): readers of the view's far value (view block +0x28) scaled in
+# missions, the terrain's reach scaled, and the terrain's cell count raised with its buffers outside the game's heap.
+[[patches.hook]]
+func = "func_80011394"  # projection: far plane ($f4 = view far, before the x256 scale)
+before_vram = 0x8001144C
+text = "swrs_view_scale_f4(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8003BAB4"  # terrain update: fog start/end come from $f4 = view far
+before_vram = 0x8003BC7C
+text = "swrs_view_scale_f4(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8001780C"  # object visibility test: far limit ($f0 = view far), sphere path
+before_vram = 0x80017978
+text = "swrs_view_scale_f0(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8001780C"  # same test, point path
+before_vram = 0x80017C58
+text = "swrs_view_scale_f0(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8003AB80"  # terrain patch selection: reach ($f2 = [0x80091F7C]) before it is scaled into 0x80091F80
+before_vram = 0x8003ACF0
+text = "swrs_view_scale_f2(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8003C758"  # terrain setup: $a0 = cell count
+before_vram = 0x8003C758
+text = "swrs_view_terrain_setup_begin(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8003C758"  # terrain setup: cell buffers done (func_8003F220 and the cell list at 0x8003C7D4); the level loading after this keeps the game's heap
+before_vram = 0x8003C7DC
+text = "swrs_view_terrain_setup_end(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_800020C0"  # game allocator: terrain setup's allocations go to the arena
+before_vram = 0x800020C0
+text = "if (swrs_view_alloc(rdram, ctx)) { return; }"
+
+[[patches.hook]]
+func = "func_8000227C"  # game free: ignore arena pointers
+before_vram = 0x8000227C
+text = "if (swrs_view_free(rdram, ctx)) { return; }"
+
+[[patches.hook]]
+func = "func_80039C3C"  # terrain window: keep it within the selection's 64 x 64 grids (longer reach only)
+before_vram = 0x80039E08
+text = "swrs_view_clamp_window(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8003BAB4"  # debug aid (SWRS_VIEW_LOG): terrain object handle
+before_vram = 0x8003BF24
+text = "swrs_view_debug_terrain(rdram, ctx);"
+
+# "View Distance": the terrain cell selection (func_80039374 .. func_8003A54C) works in 64 x 64-cell tables at
+# 0x80121840-0x80127990 (two row span lists, two byte grids, one word grid). Moved to a 128 x 128 block at
+# 0x80F00000-0x80F20000 (span lists 0x80F00000/0x80F00200, byte grids 0x80F00400/0x80F04400, word grid 0x80F10000):
+# each lui/addiu pair gets the new address and each row stride (sll 6 for bytes, sll 8 for words) one more bit.
+# Generated and checked against the ROM by a script; see the notes, "View Distance option".
+[[patches.instruction]]
+func = "func_80039374"  # lui         $v0, 0x8012 -> hi of 80F00000
+vram = 0x800393C8
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039374"  # addiu       $v0, $v0, 0x1840 -> lo of 80F00000 (was 80121840)
+vram = 0x800393CC
+value = 0x24420000
+[[patches.instruction]]
+func = "func_80039374"  # lui         $v0, 0x8012 -> hi of 80F00000
+vram = 0x80039418
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039374"  # addiu       $v0, $v0, 0x1840 -> lo of 80F00000 (was 80121840)
+vram = 0x8003941C
+value = 0x24420000
+[[patches.instruction]]
+func = "func_80039374"  # lui         $v1, 0x8012 -> hi of 80F00000
+vram = 0x80039440
+value = 0x3C0380F0
+[[patches.instruction]]
+func = "func_80039374"  # addiu       $v1, $v1, 0x1840 -> lo of 80F00000 (was 80121840)
+vram = 0x80039444
+value = 0x24630000
+[[patches.instruction]]
+func = "func_80039374"  # lui         $v0, 0x8012 -> hi of 80F00000
+vram = 0x8003946C
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039374"  # addiu       $v0, $v0, 0x1840 -> lo of 80F00000 (was 80121840)
+vram = 0x80039470
+value = 0x24420000
+[[patches.instruction]]
+func = "func_80039374"  # lui         $v0, 0x8012 -> hi of 80F00000
+vram = 0x80039494
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039374"  # addiu       $v0, $v0, 0x1840 -> lo of 80F00000 (was 80121840)
+vram = 0x80039498
+value = 0x24420000
+[[patches.instruction]]
+func = "func_800394E8"  # lui         $v1, 0x8012 -> hi of 80F00200
+vram = 0x8003953C
+value = 0x3C0380F0
+[[patches.instruction]]
+func = "func_800394E8"  # addiu       $v1, $v1, 0x18E0 -> lo of 80F00200 (was 801218E0)
+vram = 0x80039540
+value = 0x24630200
+[[patches.instruction]]
+func = "func_800394E8"  # lui         $v0, 0x8012 -> hi of 80F00200
+vram = 0x80039568
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_800394E8"  # addiu       $v0, $v0, 0x18E0 -> lo of 80F00200 (was 801218E0)
+vram = 0x8003956C
+value = 0x24420200
+[[patches.instruction]]
+func = "func_800394E8"  # lui         $v0, 0x8012 -> hi of 80F00200
+vram = 0x80039594
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_800394E8"  # addiu       $v0, $v0, 0x18E0 -> lo of 80F00200 (was 801218E0)
+vram = 0x80039598
+value = 0x24420200
+[[patches.instruction]]
+func = "func_800394E8"  # lui         $v0, 0x8012 -> hi of 80F00200
+vram = 0x800395EC
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_800394E8"  # addiu       $v0, $v0, 0x18E0 -> lo of 80F00200 (was 801218E0)
+vram = 0x800395F0
+value = 0x24420200
+[[patches.instruction]]
+func = "func_800394E8"  # lui         $v0, 0x8012 -> hi of 80F00200
+vram = 0x8003963C
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_800394E8"  # addiu       $v0, $v0, 0x18E0 -> lo of 80F00200 (was 801218E0)
+vram = 0x80039640
+value = 0x24420200
+[[patches.instruction]]
+func = "func_80039668"  # lui         $v0, 0x8012 -> hi of 80F04400
+vram = 0x8003999C
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039668"  # addiu       $t4, $v0, 0x2980 -> lo of 80F04400 (was 80122980)
+vram = 0x800399A4
+value = 0x244C4400
+[[patches.instruction]]
+func = "func_80039668"  # lui         $v0, 0x8012 -> hi of 80F00200
+vram = 0x800399A8
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039668"  # addiu       $t0, $v0, 0x18E0 -> lo of 80F00200 (was 801218E0)
+vram = 0x800399AC
+value = 0x24480200
+[[patches.instruction]]
+func = "func_80039668"  # lui         $v0, 0x8012 -> hi of 80F00000
+vram = 0x800399B0
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039668"  # addiu       $a3, $v0, 0x1840 -> lo of 80F00000 (was 80121840)
+vram = 0x800399B4
+value = 0x24470000
+[[patches.instruction]]
+func = "func_80039668"  # sll         $t1, $a1, 6 -> shift 7
+vram = 0x800399E0
+value = 0x000549C0
+[[patches.instruction]]
+func = "func_80039668"  # lui         $v0, 0x8012 -> hi of 80F00400
+vram = 0x80039AE4
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039668"  # addiu       $t4, $v0, 0x1980 -> lo of 80F00400 (was 80121980)
+vram = 0x80039AEC
+value = 0x244C0400
+[[patches.instruction]]
+func = "func_80039668"  # lui         $v0, 0x8012 -> hi of 80F00200
+vram = 0x80039AF0
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039668"  # addiu       $t0, $v0, 0x18E0 -> lo of 80F00200 (was 801218E0)
+vram = 0x80039AF4
+value = 0x24480200
+[[patches.instruction]]
+func = "func_80039668"  # lui         $v0, 0x8012 -> hi of 80F00000
+vram = 0x80039AF8
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039668"  # addiu       $a3, $v0, 0x1840 -> lo of 80F00000 (was 80121840)
+vram = 0x80039AFC
+value = 0x24470000
+[[patches.instruction]]
+func = "func_80039668"  # sll         $t1, $a1, 6 -> shift 7
+vram = 0x80039B28
+value = 0x000549C0
+[[patches.instruction]]
+func = "func_80039C3C"  # lui         $v0, 0x8012 -> hi of 80F00400
+vram = 0x80039E14
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039C3C"  # addiu       $t2, $v0, 0x1980 -> lo of 80F00400 (was 80121980)
+vram = 0x80039E18
+value = 0x244A0400
+[[patches.instruction]]
+func = "func_80039C3C"  # lui         $v0, 0x8012 -> hi of 80F04400
+vram = 0x80039E1C
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039C3C"  # addiu       $t1, $v0, 0x2980 -> lo of 80F04400 (was 80122980)
+vram = 0x80039E20
+value = 0x24494400
+[[patches.instruction]]
+func = "func_80039C3C"  # sll         $a1, $a3, 6 -> shift 7
+vram = 0x80039E34
+value = 0x000729C0
+[[patches.instruction]]
+func = "func_80039F20"  # lui         $v0, 0x8012 -> hi of 80F04400
+vram = 0x8003A0BC
+value = 0x3C0280F0
+[[patches.instruction]]
+func = "func_80039F20"  # addiu       $t5, $v0, 0x2980 -> lo of 80F04400 (was 80122980)
+vram = 0x8003A0C0
+value = 0x244D4400
+[[patches.instruction]]
+func = "func_80039F20"  # lui         $v0, 0x8012 -> hi of 80F10000
+vram = 0x8003A0EC
+value = 0x3C0280F1
+[[patches.instruction]]
+func = "func_80039F20"  # addiu       $t2, $v0, 0x3990 -> lo of 80F10000 (was 80123990)
+vram = 0x8003A0F0
+value = 0x244A0000
+[[patches.instruction]]
+func = "func_80039F20"  # sll         $s6, $fp, 8 -> shift 9
+vram = 0x8003A0FC
+value = 0x001EB240
+[[patches.instruction]]
+func = "func_80039F20"  # sll         $v0, $fp, 6 -> shift 7
+vram = 0x8003A10C
+value = 0x001E11C0
+[[patches.instruction]]
+func = "func_80039F20"  # lui         $t6, 0x8012 -> hi of 80F00400
+vram = 0x8003A114
+value = 0x3C0E80F0
+[[patches.instruction]]
+func = "func_80039F20"  # addiu       $t6, $t6, 0x1980 -> lo of 80F00400 (was 80121980)
+vram = 0x8003A118
+value = 0x25CE0400
+[[patches.instruction]]
+func = "func_8003A54C"  # lui         $v0, 0x8012 -> hi of 80F10000
+vram = 0x8003A8FC
+value = 0x3C0280F1
+[[patches.instruction]]
+func = "func_8003A54C"  # addiu       $t0, $v0, 0x3990 -> lo of 80F10000 (was 80123990)
+vram = 0x8003A900
+value = 0x24480000
+[[patches.instruction]]
+func = "func_8003A54C"  # sll         $v0, $v0, 8 -> shift 9
+vram = 0x8003A934
+value = 0x00021240
+[[patches.instruction]]
+func = "func_8003A54C"  # sll         $v0, $v0, 8 -> shift 9
+vram = 0x8003A978
+value = 0x00021240
+[[patches.instruction]]
+func = "func_8003A54C"  # sll         $v1, $a2, 8 -> shift 9
+vram = 0x8003A9AC
+value = 0x00061A40
+[[patches.instruction]]
+func = "func_8003A54C"  # sll         $v1, $a2, 8 -> shift 9
+vram = 0x8003A9F0
+value = 0x00061A40
+[[patches.instruction]]
+func = "func_8003A54C"  # lui         $v0, 0x8012 -> hi of 80F10000
+vram = 0x8003AA54
+value = 0x3C0280F1
+[[patches.instruction]]
+func = "func_8003A54C"  # addiu       $a3, $v0, 0x3990 -> lo of 80F10000 (was 80123990)
+vram = 0x8003AA58
+value = 0x24470000
+[[patches.instruction]]
+func = "func_8003A54C"  # sll         $v0, $v0, 8 -> shift 9
+vram = 0x8003AA78
+value = 0x00021240
+[[patches.instruction]]
+func = "func_8003A54C"  # sll         $v1, $a2, 8 -> shift 9
+vram = 0x8003AADC
+value = 0x00061A40
+
+# Debug aid (SWRS_VIEW_OBJLOG): tag each mission-side caller of the object visibility test, log its result.
+[[patches.hook]]
+func = "func_800377BC"
+before_vram = 0x80037d0c
+text = "swrs_view_obj_site(rdram, ctx, 0x80037d0c);"
+
+[[patches.hook]]
+func = "func_8004F4F0"
+before_vram = 0x8004f5e8
+text = "swrs_view_obj_site(rdram, ctx, 0x8004f5e8);"
+
+[[patches.hook]]
+func = "func_8004F4F0"
+before_vram = 0x8004f66c
+text = "swrs_view_obj_site(rdram, ctx, 0x8004f66c);"
+
+[[patches.hook]]
+func = "func_8004F4F0"
+before_vram = 0x8004f6ac
+text = "swrs_view_obj_site(rdram, ctx, 0x8004f6ac);"
+
+[[patches.hook]]
+func = "func_8004F8CC"
+before_vram = 0x8004f968
+text = "swrs_view_obj_site(rdram, ctx, 0x8004f968);"
+
+[[patches.hook]]
+func = "func_80050C70"
+before_vram = 0x80050c80
+text = "swrs_view_obj_site(rdram, ctx, 0x80050c80);"
+
+[[patches.hook]]
+func = "func_80051D34"
+before_vram = 0x80052238
+text = "swrs_view_obj_site(rdram, ctx, 0x80052238);"
+
+[[patches.hook]]
+func = "func_80055338"
+before_vram = 0x80055a04
+text = "swrs_view_obj_site(rdram, ctx, 0x80055a04);"
+
+[[patches.hook]]
+func = "func_80057F80"
+before_vram = 0x800580c8
+text = "swrs_view_obj_site(rdram, ctx, 0x800580c8);"
+
+[[patches.hook]]
+func = "func_800581F0"
+before_vram = 0x8005853c
+text = "swrs_view_obj_site(rdram, ctx, 0x8005853c);"
+
+[[patches.hook]]
+func = "func_80058688"
+before_vram = 0x800588dc
+text = "swrs_view_obj_site(rdram, ctx, 0x800588dc);"
+
+[[patches.hook]]
+func = "func_80060948"
+before_vram = 0x80060a90
+text = "swrs_view_obj_site(rdram, ctx, 0x80060a90);"
+
+[[patches.hook]]
+func = "func_80064B88"
+before_vram = 0x80065980
+text = "swrs_view_obj_site(rdram, ctx, 0x80065980);"
+
+[[patches.hook]]
+func = "func_80068C3C"
+before_vram = 0x80069020
+text = "swrs_view_obj_site(rdram, ctx, 0x80069020);"
+
+[[patches.hook]]
+func = "func_80069844"
+before_vram = 0x80069cc4
+text = "swrs_view_obj_site(rdram, ctx, 0x80069cc4);"
+
+[[patches.hook]]
+func = "func_8006A238"
+before_vram = 0x8006a60c
+text = "swrs_view_obj_site(rdram, ctx, 0x8006a60c);"
+
+[[patches.hook]]
+func = "func_8006DDD0"
+before_vram = 0x8006e4a8
+text = "swrs_view_obj_site(rdram, ctx, 0x8006e4a8);"
+
+[[patches.hook]]
+func = "ovl0_func_800E424C"
+before_vram = 0x800e4298
+text = "swrs_view_obj_site(rdram, ctx, 0x800e4298);"
+
+[[patches.hook]]
+func = "func_8001780C"
+before_vram = 0x80017DA0
+text = "swrs_view_obj_result(rdram, ctx); swrs_view_obj_first_seen(rdram, ctx);"
+
+# Debug aid (SWRS_VIEW_OBJLOG): tag the object code that calls the shared model draws.
+[[patches.hook]]
+func = "func_8003EB30"
+before_vram = 0x8003ee3c
+text = "swrs_view_obj_owner(rdram, ctx, 0x8003ee3c);"
+
+[[patches.hook]]
+func = "func_800540D4"
+before_vram = 0x80054f6c
+text = "swrs_view_obj_owner(rdram, ctx, 0x80054f6c);"
+
+[[patches.hook]]
+func = "func_80057208"
+before_vram = 0x80057c34
+text = "swrs_view_obj_owner(rdram, ctx, 0x80057c34);"
+
+[[patches.hook]]
+func = "func_800615E0"
+before_vram = 0x80061980
+text = "swrs_view_obj_owner(rdram, ctx, 0x80061980);"
+
+[[patches.hook]]
+func = "func_80064180"
+before_vram = 0x80064744
+text = "swrs_view_obj_owner(rdram, ctx, 0x80064744);"
+
+[[patches.hook]]
+func = "func_80064770"
+before_vram = 0x80064b5c
+text = "swrs_view_obj_owner(rdram, ctx, 0x80064b5c);"
+
+[[patches.hook]]
+func = "func_800679C4"
+before_vram = 0x80068220
+text = "swrs_view_obj_owner(rdram, ctx, 0x80068220);"
+
+[[patches.hook]]
+func = "func_8006B714"
+before_vram = 0x8006bd18
+text = "swrs_view_obj_owner(rdram, ctx, 0x8006bd18);"
+
+[[patches.hook]]
+func = "func_8006B714"
+before_vram = 0x8006bd44
+text = "swrs_view_obj_owner(rdram, ctx, 0x8006bd44);"
+
+[[patches.hook]]
+func = "func_8006C620"
+before_vram = 0x8006d2b8
+text = "swrs_view_obj_owner(rdram, ctx, 0x8006d2b8);"
+
+[[patches.hook]]
+func = "func_8006C620"
+before_vram = 0x8006d39c
+text = "swrs_view_obj_owner(rdram, ctx, 0x8006d39c);"
+
+[[patches.hook]]
+func = "func_80073054"
+before_vram = 0x80073334
+text = "swrs_view_obj_owner(rdram, ctx, 0x80073334);"
+
+[[patches.hook]]
+func = "func_80073A80"
+before_vram = 0x80074474
+text = "swrs_view_obj_owner(rdram, ctx, 0x80074474);"
+
+[[patches.hook]]
+func = "func_80074C34"
+before_vram = 0x80075d5c
+text = "swrs_view_obj_owner(rdram, ctx, 0x80075d5c);"
+
+[[patches.hook]]
+func = "func_80075ED0"
+before_vram = 0x800764c4
+text = "swrs_view_obj_owner(rdram, ctx, 0x800764c4);"
+
+[[patches.hook]]
+func = "func_80076648"
+before_vram = 0x80076b8c
+text = "swrs_view_obj_owner(rdram, ctx, 0x80076b8c);"
+
+[[patches.hook]]
+func = "ovl0_func_8009E084"
+before_vram = 0x8009e598
+text = "swrs_view_obj_owner(rdram, ctx, 0x8009e598);"
+
+[[patches.hook]]
+func = "ovl0_func_8009F03C"
+before_vram = 0x8009f1c4
+text = "swrs_view_obj_owner(rdram, ctx, 0x8009f1c4);"
+
+[[patches.hook]]
+func = "ovl0_func_800A6AC4"
+before_vram = 0x800a6e88
+text = "swrs_view_obj_owner(rdram, ctx, 0x800a6e88);"
+
+[[patches.hook]]
+func = "ovl0_func_800A87F0"
+before_vram = 0x800a8bb4
+text = "swrs_view_obj_owner(rdram, ctx, 0x800a8bb4);"
+
+[[patches.hook]]
+func = "ovl0_func_800A9B08"
+before_vram = 0x800a9ee4
+text = "swrs_view_obj_owner(rdram, ctx, 0x800a9ee4);"
+
+[[patches.hook]]
+func = "ovl0_func_800AB5C8"
+before_vram = 0x800aba18
+text = "swrs_view_obj_owner(rdram, ctx, 0x800aba18);"
+
+[[patches.hook]]
+func = "ovl0_func_800ACEC8"
+before_vram = 0x800ad28c
+text = "swrs_view_obj_owner(rdram, ctx, 0x800ad28c);"
+
+[[patches.hook]]
+func = "ovl0_func_800ADEB0"
+before_vram = 0x800ae274
+text = "swrs_view_obj_owner(rdram, ctx, 0x800ae274);"
+
+[[patches.hook]]
+func = "ovl0_func_800AEBD0"
+before_vram = 0x800aef94
+text = "swrs_view_obj_owner(rdram, ctx, 0x800aef94);"
+
+[[patches.hook]]
+func = "ovl0_func_800AFE70"
+before_vram = 0x800b0238
+text = "swrs_view_obj_owner(rdram, ctx, 0x800b0238);"
+
+[[patches.hook]]
+func = "ovl0_func_800BA850"
+before_vram = 0x800bb74c
+text = "swrs_view_obj_owner(rdram, ctx, 0x800bb74c);"
+
+[[patches.hook]]
+func = "ovl0_func_800BF064"
+before_vram = 0x800c02c0
+text = "swrs_view_obj_owner(rdram, ctx, 0x800c02c0);"
+
+[[patches.hook]]
+func = "ovl0_func_800C17E0"
+before_vram = 0x800c25b0
+text = "swrs_view_obj_owner(rdram, ctx, 0x800c25b0);"
+
+[[patches.hook]]
+func = "ovl0_func_800C3B78"
+before_vram = 0x800c4440
+text = "swrs_view_obj_owner(rdram, ctx, 0x800c4440);"
+
+[[patches.hook]]
+func = "ovl0_func_800C5220"
+before_vram = 0x800c6298
+text = "swrs_view_obj_owner(rdram, ctx, 0x800c6298);"
+
+[[patches.hook]]
+func = "ovl0_func_800C6BA8"
+before_vram = 0x800c734c
+text = "swrs_view_obj_owner(rdram, ctx, 0x800c734c);"
+
+[[patches.hook]]
+func = "ovl0_func_800C8348"
+before_vram = 0x800c8eac
+text = "swrs_view_obj_owner(rdram, ctx, 0x800c8eac);"
+
+[[patches.hook]]
+func = "ovl0_func_800CAD9C"
+before_vram = 0x800cb464
+text = "swrs_view_obj_owner(rdram, ctx, 0x800cb464);"
+
+[[patches.hook]]
+func = "ovl0_func_800CCB04"
+before_vram = 0x800cd73c
+text = "swrs_view_obj_owner(rdram, ctx, 0x800cd73c);"
+
+[[patches.hook]]
+func = "ovl0_func_800CE100"
+before_vram = 0x800cea64
+text = "swrs_view_obj_owner(rdram, ctx, 0x800cea64);"
+
+[[patches.hook]]
+func = "ovl0_func_800D022C"
+before_vram = 0x800d1150
+text = "swrs_view_obj_owner(rdram, ctx, 0x800d1150);"
+
+[[patches.hook]]
+func = "ovl0_func_800D423C"
+before_vram = 0x800d5360
+text = "swrs_view_obj_owner(rdram, ctx, 0x800d5360);"
+
+[[patches.hook]]
+func = "ovl0_func_800D5AC0"
+before_vram = 0x800d5d6c
+text = "swrs_view_obj_owner(rdram, ctx, 0x800d5d6c);"
+
+[[patches.hook]]
+func = "ovl0_func_800D7BC4"
+before_vram = 0x800d8894
+text = "swrs_view_obj_owner(rdram, ctx, 0x800d8894);"
+
+[[patches.hook]]
+func = "ovl0_func_800D92D0"
+before_vram = 0x800d9f14
+text = "swrs_view_obj_owner(rdram, ctx, 0x800d9f14);"
+
+[[patches.hook]]
+func = "ovl0_func_800DA984"
+before_vram = 0x800db1c4
+text = "swrs_view_obj_owner(rdram, ctx, 0x800db1c4);"
+
+[[patches.hook]]
+func = "ovl0_func_800DC080"
+before_vram = 0x800dd034
+text = "swrs_view_obj_owner(rdram, ctx, 0x800dd034);"
+
+[[patches.hook]]
+func = "ovl0_func_800DD450"
+before_vram = 0x800ddb98
+text = "swrs_view_obj_owner(rdram, ctx, 0x800ddb98);"
+
+[[patches.hook]]
+func = "ovl0_func_800BC4D8"
+before_vram = 0x800bceec
+text = "swrs_view_obj_owner(rdram, ctx, 0x800bceec);"
+
+
+# "View Distance": model detail levels (LOD). Both shared model draws pick a model by comparing the view depth
+# with a distance table (the object's own at +4, else 19.5 / 32 / 100 / 200 at 0x80092D80). In the original the
+# 32 switch sits at the fog start, so it is never seen; scaled with the view distance it stays there.
+[[patches.hook]]
+func = "func_8004F4F0"  # $f0 = LOD distance, before the compare with the depth $f2
+before_vram = 0x8004F730
+text = "swrs_view_scale_f0(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8004F8CC"  # same LOD loop
+before_vram = 0x8004F9C0
+text = "swrs_view_scale_f0(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8004F8CC"  # $f2 = view far, used as depth / far (capped at 1) for a per-draw value
+before_vram = 0x8004FB24
+text = "swrs_view_scale_f2(rdram, ctx);"
+
+# "View Distance": bound the per-frame 25-byte cell slots (see swrs_view_distance.cpp, "Per-frame cell data list").
+[[patches.hook]]
+func = "func_8003CB60"  # $a1 = slot count, before the two allocations
+before_vram = 0x8003CD5C
+text = "swrs_view_cell_slots_capacity(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8003D3C0"  # before the slot index is read
+before_vram = 0x8003D474
+text = "swrs_view_cell_slot_take(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8001780C"  # debug aid: remember the position pointer
+before_vram = 0x8001780C
+text = "swrs_view_obj_entry(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_800615E0"  # debug aid: message senders
+before_vram = 0x800615E0
+text = "swrs_view_obj_handler(rdram, ctx); swrs_view_obj_handler_distance(rdram, ctx);"
+
+# "View Distance": object create / keep range (see swrs_view_distance.cpp, "Object range").
+[[patches.hook]]
+func = "func_8003F13C"  # $f0 = 144 (squared radius / 16)
+before_vram = 0x8003F180
+text = "swrs_view_note_player(rdram, ctx); swrs_view_scale_object_range(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8003E6F8"  # $f8 = 10.0, the spawn scan half-width in grid cells
+before_vram = 0x8003E750
+text = "swrs_view_scale_spawn_window(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_800373BC"  # object pool full: an object is deleted to make room
+before_vram = 0x80037438
+text = "swrs_view_pool_evict(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_800373BC"  # debug aid: pool level at each allocation
+before_vram = 0x800373C0
+text = "swrs_view_pool_watch(rdram, ctx);"
+
+# "View Distance": bigger object pool and handle table at Far / Very Far (see swrs_view_distance.cpp).
+[[patches.hook]]
+func = "func_80035930"
+before_vram = 0x80035944
+text = "swrs_view_handles_size(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_80035930"
+before_vram = 0x80035978
+text = "swrs_view_handles_loop(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_80035930"
+before_vram = 0x800359B8
+text = "swrs_view_handles_end(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_80037124"
+before_vram = 0x80037130
+text = "swrs_view_pool_size(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_80037124"
+before_vram = 0x80037144
+text = "swrs_view_pool_stack_size(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_80037124"
+before_vram = 0x80037164
+text = "swrs_view_pool_fill(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_80037124"
+before_vram = 0x8003718C
+text = "swrs_view_pool_top(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_800371A8"
+before_vram = 0x800371C0
+text = "swrs_view_pool_all_free_test(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_800371A8"
+before_vram = 0x800371DC
+text = "swrs_view_pool_all_free_test(rdram, ctx);"

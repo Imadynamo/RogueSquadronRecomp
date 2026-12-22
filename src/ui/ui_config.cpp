@@ -238,6 +238,7 @@ struct ControlOptionsContext {
     recomp::BackgroundInputMode background_input_mode;
     zelda64::AutosaveMode autosave_mode;
     zelda64::AllLevelsMode all_levels_mode;
+    zelda64::ViewDistanceMode view_distance_mode;
     zelda64::CameraInvertMode camera_invert_mode;
     zelda64::AnalogCamMode analog_cam_mode;
     zelda64::CameraInvertMode analog_camera_invert_mode;
@@ -336,6 +337,17 @@ void zelda64::set_all_levels_mode(zelda64::AllLevelsMode mode) {
     control_options_context.all_levels_mode = mode;
     if (general_model_handle) {
         general_model_handle.DirtyVariable("all_levels_mode");
+    }
+}
+
+zelda64::ViewDistanceMode zelda64::get_view_distance_mode() {
+    return control_options_context.view_distance_mode;
+}
+
+void zelda64::set_view_distance_mode(zelda64::ViewDistanceMode mode) {
+    control_options_context.view_distance_mode = mode;
+    if (general_model_handle) {
+        general_model_handle.DirtyVariable("view_distance_mode");
     }
 }
 
@@ -938,6 +950,7 @@ public:
         bind_option(constructor, "background_input_mode", &control_options_context.background_input_mode);
         bind_option(constructor, "autosave_mode", &control_options_context.autosave_mode);
         bind_option(constructor, "all_levels_mode", &control_options_context.all_levels_mode);
+        bind_option(constructor, "view_distance_mode", &control_options_context.view_distance_mode);
         bind_option(constructor, "camera_invert_mode", &control_options_context.camera_invert_mode);
         bind_option(constructor, "analog_cam_mode", &control_options_context.analog_cam_mode);
         bind_option(constructor, "analog_camera_invert_mode", &control_options_context.analog_camera_invert_mode);

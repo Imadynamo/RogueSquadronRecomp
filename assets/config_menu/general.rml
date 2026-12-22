@@ -103,6 +103,48 @@
                             <label class="config-option__tab-label" for="all_levels_disabled">Off</label>
                         </div>
                     </div>
+
+                    <!-- view distance -->
+                    <div class="config-option" data-event-mouseover="set_cur_config_index(4)" id="conf-general__View-Distance">
+                        <label class="config-option__title">View Distance</label>
+                        <div class="config-option__list">
+                            <input
+                                type="radio"
+                                data-event-blur="set_cur_config_index(-1)"
+                                data-event-focus="set_cur_config_index(4)"
+                                name="view_distance_mode"
+                                data-checked="view_distance_mode"
+                                value="Original"
+                                id="view_distance_original"
+                                style="nav-up: #all_levels_enabled"
+                            />
+                            <label class="config-option__tab-label" for="view_distance_original">Original</label>
+
+                            <input
+                                type="radio"
+                                data-event-blur="set_cur_config_index(-1)"
+                                data-event-focus="set_cur_config_index(4)"
+                                name="view_distance_mode"
+                                data-checked="view_distance_mode"
+                                value="Far"
+                                id="view_distance_far"
+                                style="nav-up: #all_levels_disabled"
+                            />
+                            <label class="config-option__tab-label" for="view_distance_far">Far</label>
+
+                            <input
+                                type="radio"
+                                data-event-blur="set_cur_config_index(-1)"
+                                data-event-focus="set_cur_config_index(4)"
+                                name="view_distance_mode"
+                                data-checked="view_distance_mode"
+                                value="VeryFar"
+                                id="view_distance_very_far"
+                                style="nav-up: #all_levels_disabled"
+                            />
+                            <label class="config-option__tab-label" for="view_distance_very_far">Very Far</label>
+                        </div>
+                    </div>
                 </div>
                 <!-- Descriptions -->
                 <div class="config__wrapper">
@@ -121,6 +163,11 @@
                         Makes every level, including the bonus levels, selectable in the level select without having to unlock it first.
                         <br/>
                         <b>Finishing a level this way may change your pilot's saved progress.</b>
+                    </p>
+                    <p data-if="cur_config_index == 4">
+                        How far you can see in missions before the fog. Far draws the level 1.5 times as far as the original game, Very Far twice as far.
+                        <br/>
+                        <b>Takes effect from the next mission you start.</b>
                     </p>
                 </div>
             </div>

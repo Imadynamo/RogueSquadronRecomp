@@ -100,6 +100,23 @@ namespace zelda64 {
     AllLevelsMode get_all_levels_mode();
     void set_all_levels_mode(AllLevelsMode mode);
 
+    // How far missions draw before the fog: Original, Far (1.5x) or Very Far (2x). See swrs_view_distance.cpp.
+    enum class ViewDistanceMode {
+        Original,
+        Far,
+        VeryFar,
+        OptionCount
+    };
+
+    NLOHMANN_JSON_SERIALIZE_ENUM(zelda64::ViewDistanceMode, {
+        {zelda64::ViewDistanceMode::Original, "Original"},
+        {zelda64::ViewDistanceMode::Far, "Far"},
+        {zelda64::ViewDistanceMode::VeryFar, "VeryFar"}
+    });
+
+    ViewDistanceMode get_view_distance_mode();
+    void set_view_distance_mode(ViewDistanceMode mode);
+
     AnalogCamMode get_analog_cam_mode();
     void set_analog_cam_mode(AnalogCamMode mode);
 

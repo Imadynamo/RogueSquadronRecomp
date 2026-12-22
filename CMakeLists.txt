@@ -136,6 +136,7 @@ set (SOURCES
     ${CMAKE_SOURCE_DIR}/src/ui/elements/ui_toggle.cpp
 
     ${CMAKE_SOURCE_DIR}/src/swrs/swrs_level_unlock.cpp
+    ${CMAKE_SOURCE_DIR}/src/swrs/swrs_view_distance.cpp
     ${CMAKE_SOURCE_DIR}/src/swrs/swrs_game.cpp
     ${CMAKE_SOURCE_DIR}/src/swrs/swrs_gsm.cpp
     ${CMAKE_SOURCE_DIR}/rsp/aspF5.cpp
