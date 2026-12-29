@@ -652,15 +652,6 @@ public:
         bind_option(constructor, "ar_option", &new_options.ar_option);
         bind_option(constructor, "hr_option", &new_options.hr_option);
         bind_option(constructor, "msaa_option", &new_options.msaa_option);
-        bind_option(constructor, "rr_option", &new_options.rr_option);
-        constructor.BindFunc("rr_manual_value",
-            [](Rml::Variant& out) {
-                out = new_options.rr_manual_value;
-            },
-            [](const Rml::Variant& in) {
-                new_options.rr_manual_value = in.Get<int>();
-                graphics_model_handle.DirtyVariable("options_changed");
-            });
         constructor.BindFunc("ds_option",
             [](Rml::Variant& out) {
                 if (new_options.res_option == ultramodern::renderer::Resolution::Auto) {
@@ -673,11 +664,6 @@ public:
                 new_options.ds_option = in.Get<int>();
                 graphics_model_handle.DirtyVariable("options_changed");
                 graphics_model_handle.DirtyVariable("ds_info");
-            });
-
-        constructor.BindFunc("display_refresh_rate",
-            [](Rml::Variant& out) {
-                out = ultramodern::get_display_refresh_rate();
             });
 
         constructor.BindFunc("options_changed",

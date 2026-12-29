@@ -29,12 +29,11 @@ constexpr auto hr_default             = ultramodern::renderer::HUDRatioMode::Ori
 constexpr auto api_default            = ultramodern::renderer::GraphicsApi::Auto;
 constexpr auto ar_default             = ultramodern::renderer::AspectRatio::Original;
 constexpr auto msaa_default           = ultramodern::renderer::Antialiasing::MSAA2X;
-// Original until the F5Rogue GBI feeds RT64 the matrix/object tracking interpolation needs
-// (with Display, the intro hitches and effects look wrong).
-constexpr auto rr_default             = ultramodern::renderer::RefreshRate::Original;
+// Always Original: RT64's interpolated frames glitch in this game, so there is no option for them and any
+// "rr_option" in an older graphics.json is ignored.
+constexpr auto rr_fixed               = ultramodern::renderer::RefreshRate::Original;
 constexpr auto hpfb_default           = ultramodern::renderer::HighPrecisionFramebuffer::Auto;
 constexpr int ds_default              = 1;
-constexpr int rr_manual_default       = 60;
 constexpr bool developer_mode_default = false;
 
 static bool is_steam_deck = false;
@@ -101,9 +100,7 @@ namespace ultramodern {
             {"ds_option",       config.ds_option},
             {"ar_option",       config.ar_option},
             {"msaa_option",     config.msaa_option},
-            {"rr_option",       config.rr_option},
             {"hpfb_option",     config.hpfb_option},
-            {"rr_manual_value", config.rr_manual_value},
             {"developer_mode",  config.developer_mode},
         };
     }
@@ -116,9 +113,8 @@ namespace ultramodern {
         config.ds_option        = from_or_default(j, "ds_option",       ds_default);
         config.ar_option        = from_or_default(j, "ar_option",       ar_default);
         config.msaa_option      = from_or_default(j, "msaa_option",     msaa_default);
-        config.rr_option        = from_or_default(j, "rr_option",       rr_default);
+        config.rr_option        = rr_fixed;
         config.hpfb_option      = from_or_default(j, "hpfb_option",     hpfb_default);
-        config.rr_manual_value  = from_or_default(j, "rr_manual_value", rr_manual_default);
         config.developer_mode   = from_or_default(j, "developer_mode",  developer_mode_default);
     }
 }
@@ -354,9 +350,8 @@ void reset_graphics_options() {
     new_config.ds_option = ds_default;
     new_config.ar_option = ar_default;
     new_config.msaa_option = msaa_default;
-    new_config.rr_option = rr_default;
+    new_config.rr_option = rr_fixed;
     new_config.hpfb_option = hpfb_default;
-    new_config.rr_manual_value = rr_manual_default;
     new_config.developer_mode = developer_mode_default;
     ultramodern::renderer::set_graphics_config(new_config);
 }

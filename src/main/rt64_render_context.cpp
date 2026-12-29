@@ -102,19 +102,6 @@ RT64::UserConfiguration::Antialiasing to_rt64(ultramodern::renderer::Antialiasin
     }
 }
 
-RT64::UserConfiguration::RefreshRate to_rt64(ultramodern::renderer::RefreshRate option) {
-    switch (option) {
-        case ultramodern::renderer::RefreshRate::Original:
-            return RT64::UserConfiguration::RefreshRate::Original;
-        case ultramodern::renderer::RefreshRate::Display:
-            return RT64::UserConfiguration::RefreshRate::Display;
-        case ultramodern::renderer::RefreshRate::Manual:
-            return RT64::UserConfiguration::RefreshRate::Manual;
-        case ultramodern::renderer::RefreshRate::OptionCount:
-            return RT64::UserConfiguration::RefreshRate::OptionCount;
-    }
-}
-
 RT64::UserConfiguration::InternalColorFormat to_rt64(ultramodern::renderer::HighPrecisionFramebuffer option) {
     switch (option) {
         case ultramodern::renderer::HighPrecisionFramebuffer::Off:
@@ -163,8 +150,8 @@ void set_application_user_config(RT64::Application* application, const ultramode
 
     application->userConfig.aspectRatio = to_rt64(config.ar_option);
     application->userConfig.antialiasing = to_rt64(config.msaa_option);
-    application->userConfig.refreshRate = to_rt64(config.rr_option);
-    application->userConfig.refreshRateTarget = config.rr_manual_value;
+    // Never RT64's interpolated frames: they glitch in this game.
+    application->userConfig.refreshRate = RT64::UserConfiguration::RefreshRate::Original;
     application->userConfig.internalColorFormat = to_rt64(config.hpfb_option);
     application->userConfig.displayBuffering = RT64::UserConfiguration::DisplayBuffering::Triple;
 }
